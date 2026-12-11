@@ -23,6 +23,7 @@
             position: relative;
         }
 
+        /* Анимация снега */
         .snowflakes {
             position: fixed;
             top: 0;
@@ -48,6 +49,7 @@
             }
         }
 
+        /* Экран входа по центру */
         .login-screen {
             position: relative;
             z-index: 10;
@@ -117,6 +119,7 @@
             transform: translateY(-1px);
         }
 
+        /* Главный экран (скрыт до входа) */
         .main-screen {
             display: none;
             position: relative;
@@ -129,6 +132,7 @@
             align-items: center;
         }
 
+        /* Кнопка настроек слева сверху */
         .settings-btn {
             position: fixed;
             top: 18px;
@@ -154,6 +158,7 @@
             transform: rotate(30deg);
         }
 
+        /* Выпадающее меню настроек */
         .settings-menu {
             display: none;
             position: fixed;
@@ -192,6 +197,7 @@
             color: #38bdf8;
         }
 
+        /* Чёрная таблица со столбиком виджетов */
         .black-board {
             width: 100%;
             background: #000000;
@@ -260,6 +266,7 @@
             font-size: 0.95rem;
         }
 
+        /* Модальные окна */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -348,8 +355,10 @@
 </head>
 <body>
 
+    <!-- Контейнер для снежинок -->
     <div class="snowflakes" id="snowContainer"></div>
 
+    <!-- 1. Экран входа по центру (без изменений) -->
     <div class="login-screen" id="loginScreen">
         <h1>❄️ Тайный Санта</h1>
         <p>Введи свои данные, чтобы открыть таблицу класса</p>
@@ -358,6 +367,7 @@
         <button class="btn-main" id="enterBtn">Войти</button>
     </div>
 
+    <!-- 2. Главный экран с чёрной таблицей посередине -->
     <div class="main-screen" id="mainScreen">
         <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
 
@@ -365,220 +375,6 @@
             <button class="menu-item" id="openAddWishBtn">🎁 Добавить вишлист</button>
         </div>
 
-        <div class="black-board">
-            <div class="board-header">
-                <h2>🎄 Вишлисты участников</h2>
-                <span id="currentUserLabel"></span>
-            </div>
-            <div class="widgets-column" id="widgetsColumn"></div>
-        </div>
-    </div>
-    <div class="modal-overlay" id="addWishModal">
-        <div class="modal-box">
-            <div class="modal-top">
-                <h3>🎁 Мой вишлист</h3>
-                <button class="close-modal" id="closeAddModal">✕</button>
-            </div>
-            <textarea id="wishTextarea" class="wish-textarea" maxlength="1000" placeholder="Напиши, что хочешь получить от Тайного Санты..."></textarea>
-            <div class="char-counter"><span id="charCount">0</span> / 1000</div>
-            <button class="btn-main" id="saveWishBtn">Сохранить вишлист</button>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="viewWishModal">
-        <div class="modal-box">
-            <div class="modal-top">
-                <h3 id="viewUserName">Имя Фамилия</h3>
-                <button class="close-modal" id="closeViewModal">✕</button>
-            </div>
-            <div class="wish-view-box" id="viewWishContent"></div>
-        </div>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://gstatic.com";
-        import { getDatabase, ref, set, onValue } from "https://gstatic.com";
-
-        // Вставь сюда данные своего проекта из Firebase Console
-        const firebaseConfig = {
-            apiKey: "ВАШ_API_KEY",
-            authDomain: "ВАШ_https://firebaseapp.com",
-            databaseURL: "https://ВАШ_https://firebaseio.com",
-            projectId: "ВАШ_ПРОЕКТ",
-            storageBucket: "ВАШ_https://appspot.com",
-            messagingSenderId: "ВАШ_SENDER_ID",
-            appId: "ВАШ_APP_ID"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
-        const wishlistsRef = ref(db, 'santa_wishlists');
-
-        const snowContainer = document.getElementById('snowContainer');
-        for (let i = 0; i < 45; i++) {
-            const flake = document.createElement('div');
-            flake.className = 'snowflake';
-            flake.textContent = '❄';
-            flake.style.left = Math.random() * 100 + 'vw';
-            flake.style.fontSize = (Math.random() * 14 + 10) + 'px';
-            flake.style.animationDuration = (Math.random() * 6 + 4) + 's';
-            flake.style.animationDelay = (Math.random() * 5) + 's';
-            snowContainer.appendChild(flake);
-        }
-
-        let currentUser = '';
-        let wishlists = [];
-
-        const loginScreen = document.getElementById('loginScreen');
-        const mainScreen = document.getElementById('mainScreen');
-        const fullNameInput = document.getElementById('fullNameInput');
-        const loginError = document.getElementById('loginError');
-        const enterBtn = document.getElementById('enterBtn');
-        const currentUserLabel = document.getElementById('currentUserLabel');
-
-        const settingsBtn = document.getElementById('settingsBtn');
-        const settingsMenu = document.getElementById('settingsMenu');
-        const openAddWishBtn = document.getElementById('openAddWishBtn');
-
-        const addWishModal = document.getElementById('addWishModal');
-        const closeAddModal = document.getElementById('closeAddModal');
-        const wishTextarea = document.getElementById('wishTextarea');
-        const charCount = document.getElementById('charCount');
-        const saveWishBtn = document.getElementById('saveWishBtn');
-
-        const viewWishModal = document.getElementById('viewWishModal');
-        const closeViewModal = document.getElementById('closeViewModal');
-        const viewUserName = document.getElementById('viewUserName');
-        const viewWishContent = document.getElementById('viewWishContent');
-
-        const widgetsColumn = document.getElementById('widgetsColumn');
-
-        // Подписка на онлайн-изменения в реальном времени
-        onValue(wishlistsRef, (snapshot) => {
-            const data = snapshot.val();
-            wishlists = data ? Object.values(data) : [];
-            if (currentUser) {
-                renderWidgets();
-            }
-        });
-
-        function handleLogin() {
-            const val = fullNameInput.value.trim();
-            if (!val) {
-                loginError.textContent = 'Обязательно';
-                fullNameInput.style.borderColor = '#f87171';
-                return;
-            }
-            loginError.textContent = '';
-            currentUser = val;
-            currentUserLabel.textContent = `Вы вошли как: ${currentUser} • Онлайн`;
-            loginScreen.style.display = 'none';
-            mainScreen.style.display = 'flex';
-            renderWidgets();
-        }
-
-        enterBtn.addEventListener('click', handleLogin);
-        fullNameInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') handleLogin();
-        });
-        fullNameInput.addEventListener('input', () => {
-            if (fullNameInput.value.trim()) {
-                loginError.textContent = '';
-                fullNameInput.style.borderColor = '#334155';
-            }
-        });
-
-        settingsBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            settingsMenu.classList.toggle('active');
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!settingsMenu.contains(e.target) && e.target !== settingsBtn) {
-                settingsMenu.classList.remove('active');
-            }
-        });
-
-        openAddWishBtn.addEventListener('click', () => {
-            settingsMenu.classList.remove('active');
-            const existing = wishlists.find(item => item.name.toLowerCase() === currentUser.toLowerCase());
-            wishTextarea.value = existing ? existing.text : '';
-            charCount.textContent = wishTextarea.value.length;
-            addWishModal.classList.add('active');
-        });
-
-        closeAddModal.addEventListener('click', () => {
-            addWishModal.classList.remove('active');
-        });
-
-        wishTextarea.addEventListener('input', () => {
-            charCount.textContent = wishTextarea.value.length;
-        });
-
-        // Сохранение вишлиста в онлайн-базу Firebase
-        saveWishBtn.addEventListener('click', async () => {
-            const text = wishTextarea.value.trim();
-            if (!text) return;
-
-            const safeKey = encodeURIComponent(currentUser.toLowerCase().replace(/[.#$\[\]]/g, '_'));
-            const userWishRef = ref(db, `santa_wishlists/${safeKey}`);
-
-            await set(userWishRef, {
-                name: currentUser,
-                text: text,
-                updatedAt: Date.now()
-            });
-
-            addWishModal.classList.remove('active');
-        });
-
-        function renderWidgets() {
-            widgetsColumn.innerHTML = '';
-
-            if (wishlists.length === 0) {
-                widgetsColumn.innerHTML = '<div class="empty-board">Пока никто не добавил вишлист.<br>Нажми ⚙️ слева сверху, чтобы добавить свой!</div>';
-                return;
-            }
-
-            wishlists.forEach(item => {
-                const widget = document.createElement('div');
-                widget.className = 'user-widget';
-
-                const nameSpan = document.createElement('span');
-                nameSpan.className = 'widget-name';
-                nameSpan.textContent = item.name;
-
-                const arrowSpan = document.createElement('span');
-                arrowSpan.className = 'widget-arrow';
-                arrowSpan.textContent = 'Открыть →';
-
-                widget.appendChild(nameSpan);
-                widget.appendChild(arrowSpan);
-
-                widget.addEventListener('click', () => {
-                    viewUserName.textContent = `🎁 Вишлист: ${item.name}`;
-                    viewWishContent.textContent = item.text;
-                    viewWishModal.classList.add('active');
-                });
-
-                widgetsColumn.appendChild(widget);
-            });
-        }
-
-        closeViewModal.addEventListener('click', () => {
-            viewWishModal.classList.remove('active');
-        });
-
-        window.addEventListener('click', (e) => {
-            if (e.target === addWishModal) addWishModal.classList.remove('active');
-            if (e.target === viewWishModal) viewWishModal.classList.remove('active');
-        });
-    </script>
-</body>
-</html>
-
-
-        <!-- Чёрная таблица со столбиком виджетов -->
         <div class="black-board">
             <div class="board-header">
                 <h2>🎄 Вишлисты участников</h2>
@@ -612,7 +408,25 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getDatabase, ref, set, onValue } from "https://gstatic.com";
+
+        // Вставь сюда ключи из своего проекта Firebase
+        const firebaseConfig = {
+            apiKey: "ВАШ_API_KEY",
+            authDomain: "ВАШ_https://firebaseapp.com",
+            databaseURL: "https://ВАШ_https://firebaseio.com",
+            projectId: "ВАШ_PROJECT",
+            storageBucket: "ВАШ_https://appspot.com",
+            messagingSenderId: "ВАШ_SENDER_ID",
+            appId: "ВАШ_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const wishlistsRef = ref(db, 'santa_wishlists');
+
         // Генерация зимнего снегопада
         const snowContainer = document.getElementById('snowContainer');
         for (let i = 0; i < 45; i++) {
@@ -628,7 +442,7 @@
 
         // Переменные состояния
         let currentUser = '';
-        let wishlists = JSON.parse(localStorage.getItem('santa_widgets_data')) || [];
+        let wishlists = [];
 
         // Элементы DOM
         const loginScreen = document.getElementById('loginScreen');
@@ -655,7 +469,16 @@
 
         const widgetsColumn = document.getElementById('widgetsColumn');
 
-        // Вход по Имени и Фамилии (обязательное поле)
+        // Онлайн-синхронизация таблицы для всех пользователей
+        onValue(wishlistsRef, (snapshot) => {
+            const data = snapshot.val();
+            wishlists = data ? Object.values(data).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
+            if (currentUser) {
+                renderWidgets();
+            }
+        });
+
+        // Вход по Имени и Фамилии
         function handleLogin() {
             const val = fullNameInput.value.trim();
             if (!val) {
@@ -682,7 +505,7 @@
             }
         });
 
-        // Открытие/закрытие меню настроек слева сверху
+        // Меню настроек слева сверху
         settingsBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             settingsMenu.classList.toggle('active');
@@ -712,26 +535,22 @@
             charCount.textContent = wishTextarea.value.length;
         });
 
-        // Сохранение вишлиста и добавление виджета в чёрную таблицу
-        saveWishBtn.addEventListener('click', () => {
+        // Сохранение вишлиста в онлайн-базу (сразу появляется у всех)
+        saveWishBtn.addEventListener('click', async () => {
             const text = wishTextarea.value.trim();
             if (!text) return;
 
-            const index = wishlists.findIndex(item => item.name.toLowerCase() === currentUser.toLowerCase());
-            if (index > -1) {
-                wishlists[index].text = text;
-                wishlists[index].name = currentUser;
-            } else {
-                wishlists.push({
-                    id: Date.now(),
-                    name: currentUser,
-                    text: text
-                });
-            }
+            const existing = wishlists.find(item => item.name.toLowerCase() === currentUser.toLowerCase());
+            const safeKey = encodeURIComponent(currentUser.toLowerCase().replace(/[.#$\[\]\/]/g, '_'));
+            const userWishRef = ref(db, `santa_wishlists/${safeKey}`);
 
-            localStorage.setItem('santa_widgets_data', JSON.stringify(wishlists));
+            await set(userWishRef, {
+                name: currentUser,
+                text: text,
+                createdAt: existing ? existing.createdAt : Date.now()
+            });
+
             addWishModal.classList.remove('active');
-            renderWidgets();
         });
 
         // Отрисовка виджетов в чёрной таблице
@@ -758,7 +577,6 @@
                 widget.appendChild(nameSpan);
                 widget.appendChild(arrowSpan);
 
-                // Нажатие на виджет открывает вишлист человека
                 widget.addEventListener('click', () => {
                     viewUserName.textContent = `🎁 Вишлист: ${item.name}`;
                     viewWishContent.textContent = item.text;
@@ -769,12 +587,10 @@
             });
         }
 
-        // Закрытие окна просмотра вишлиста
         closeViewModal.addEventListener('click', () => {
             viewWishModal.classList.remove('active');
         });
 
-        // Закрытие модальных окон по клику на тёмный фон
         window.addEventListener('click', (e) => {
             if (e.target === addWishModal) addWishModal.classList.remove('active');
             if (e.target === viewWishModal) viewWishModal.classList.remove('active');
