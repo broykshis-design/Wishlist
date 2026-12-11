@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тайный Санта ❄️ Вишлисты класса</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Анимация снега */
+        .snowflakes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .snowflake {
+            position: absolute;
+            top: -10px;
+            color: rgba(255, 255, 255, 0.75);
+            user-select: none;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(105vh);
+            }
+        }
+
+        /* Экран входа по центру */
+        .login-screen {
+            position: relative;
+            z-index: 10;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            padding: 36px 28px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 25px rgba(56, 189, 248, 0.2);
+        }
+
+        .login-screen h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+
+        .login-screen p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            background: #020617;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+        }
+
+        .error-msg {
+            color: #f87171;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            min-height: 20px;
+            font-weight: 500;
+        }
+
+        .btn-main {
+            width: 100%;
+            margin-top: 14px;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s, opacity 0.2s;
+        }
+
+        .btn-main:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        /* Главный экран (скрыт до входа) */
+        .main-screen {
+            display: none;
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 520px;
+            padding: 70px 16px 30px;
+            min-height: 100vh;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Кнопка настроек слева сверху */
+        .settings-btn {
+            position: fixed;
+            top: 18px;
+            left: 18px;
+            z-index: 30;
+            background: #000000;
+            border: 1px solid #334155;
+            color: #fff;
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            transition: 0.2s;
+        }
+
+        .settings-btn:hover {
+            border-color: #38bdf8;
+            transform: rotate(30deg);
+        }
+
+        /* Выпадающее меню настроек */
+        .settings-menu {
+            display: none;
+            position: fixed;
+            top: 72px;
+            left: 18px;
+            z-index: 30;
+            background: #09090b;
+            border: 1px solid #27272a;
+            border-radius: 14px;
+            padding: 8px;
+            min-width: 220px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+        }
+
+        .settings-menu.active {
+            display: block;
+        }
+
+        .menu-item {
+            width: 100%;
+            padding: 12px 14px;
+            background: transparent;
+            border: none;
+            color: #f4f4f5;
+            text-align: left;
+            font-size: 0.95rem;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-item:hover {
+            background: #18181b;
+            color: #38bdf8;
+        }
+
+        /* Чёрная таблица со столбиком виджетов */
+        .black-board {
+            width: 100%;
+            background: #000000;
+            border: 1px solid #27272a;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+        }
+
+        .board-header {
+            text-align: center;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #18181b;
+        }
+
+        .board-header h2 {
+            font-size: 1.3rem;
+            color: #f8fafc;
+        }
+
+        .board-header span {
+            font-size: 0.85rem;
+            color: #71717a;
+        }
+
+        .widgets-column {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .user-widget {
+            background: #111113;
+            border: 1px solid #27272a;
+            padding: 16px 20px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .user-widget:hover {
+            background: #18181b;
+            border-color: #38bdf8;
+            transform: translateX(4px);
+        }
+
+        .widget-name {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .widget-arrow {
+            color: #38bdf8;
+            font-size: 1.1rem;
+        }
+
+        .empty-board {
+            text-align: center;
+            color: #71717a;
+            padding: 30px 10px;
+            font-size: 0.95rem;
+        }
+
+        /* Модальные окна (Добавление и Просмотр) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #09090b;
+            border: 1px solid #27272a;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 460px;
+            padding: 24px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.9);
+        }
+
+        .modal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-top h3 {
+            font-size: 1.2rem;
+            color: #38bdf8;
+        }
+
+        .close-modal {
+            background: transparent;
+            border: none;
+            color: #a1a1aa;
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        .wish-textarea {
+            width: 100%;
+            height: 180px;
+            background: #000000;
+            border: 1px solid #27272a;
+            border-radius: 12px;
+            padding: 14px;
+            color: #ffffff;
+            font-size: 0.95rem;
+            resize: none;
+            outline: none;
+        }
+
+        .wish-textarea:focus {
+            border-color: #38bdf8;
+        }
+
+        .char-counter {
+            text-align: right;
+            font-size: 0.8rem;
+            color: #71717a;
+            margin-top: 6px;
+        }
+
+        .wish-view-box {
+            background: #000000;
+            border: 1px solid #27272a;
+            border-radius: 12px;
+            padding: 16px;
+            min-height: 120px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.5;
+            color: #e4e4e7;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Контейнер для снежинок -->
+    <div class="snowflakes" id="snowContainer"></div>
+
+    <!-- 1. Экран входа по центру -->
+    <div class="login-screen" id="loginScreen">
+        <h1>❄️ Тайный Санта</h1>
+        <p>Введи свои данные, чтобы открыть таблицу класса</p>
+        <input type="text" id="fullNameInput" class="input-field" placeholder="Имя Фамилия">
+        <div class="error-msg" id="loginError"></div>
+        <button class="btn-main" id="enterBtn">Войти</button>
+    </div>
+
+    <!-- 2. Главный экран с чёрной таблицей -->
+    <div class="main-screen" id="mainScreen">
+        <!-- Кнопка настроек слева сверху -->
+        <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
+
+        <!-- Выпадающее меню настроек -->
+        <div class="settings-menu" id="settingsMenu">
+            <button class="menu-item" id="openAddWishBtn">🎁 Добавить вишлист</button>
+        </div>
+
+        <!-- Чёрная таблица со столбиком виджетов -->
+        <div class="black-board">
+            <div class="board-header">
+                <h2>🎄 Вишлисты участников</h2>
+                <span id="currentUserLabel"></span>
+            </div>
+            <div class="widgets-column" id="widgetsColumn"></div>
+        </div>
+    </div>
+
+    <!-- 3. Модальное окно добавления вишлиста (до 1000 символов) -->
+    <div class="modal-overlay" id="addWishModal">
+        <div class="modal-box">
+            <div class="modal-top">
+                <h3>🎁 Мой вишлист</h3>
+                <button class="close-modal" id="closeAddModal">✕</button>
+            </div>
+            <textarea id="wishTextarea" class="wish-textarea" maxlength="1000" placeholder="Напиши, что хочешь получить от Тайного Санты..."></textarea>
+            <div class="char-counter"><span id="charCount">0</span> / 1000</div>
+            <button class="btn-main" id="saveWishBtn">Сохранить вишлист</button>
+        </div>
+    </div>
+
+    <!-- 4. Модальное окно просмотра чужого вишлиста -->
+    <div class="modal-overlay" id="viewWishModal">
+        <div class="modal-box">
+            <div class="modal-top">
+                <h3 id="viewUserName">Имя Фамилия</h3>
+                <button class="close-modal" id="closeViewModal">✕</button>
+            </div>
+            <div class="wish-view-box" id="viewWishContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Генерация зимнего снегопада
+        const snowContainer = document.getElementById('snowContainer');
+        for (let i = 0; i < 45; i++) {
+            const flake = document.createElement('div');
+            flake.className = 'snowflake';
+            flake.textContent = '❄';
+            flake.style.left = Math.random() * 100 + 'vw';
+            flake.style.fontSize = (Math.random() * 14 + 10) + 'px';
+            flake.style.animationDuration = (Math.random() * 6 + 4) + 's';
+            flake.style.animationDelay = (Math.random() * 5) + 's';
+            snowContainer.appendChild(flake);
+        }
+
+        // Переменные состояния
+        let currentUser = '';
+        let wishlists = JSON.parse(localStorage.getItem('santa_widgets_data')) || [];
+
+        // Элементы DOM
+        const loginScreen = document.getElementById('loginScreen');
+        const mainScreen = document.getElementById('mainScreen');
+        const fullNameInput = document.getElementById('fullNameInput');
+        const loginError = document.getElementById('loginError');
+        const enterBtn = document.getElementById('enterBtn');
+        const currentUserLabel = document.getElementById('currentUserLabel');
+
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsMenu = document.getElementById('settingsMenu');
+        const openAddWishBtn = document.getElementById('openAddWishBtn');
+
+        const addWishModal = document.getElementById('addWishModal');
+        const closeAddModal = document.getElementById('closeAddModal');
+        const wishTextarea = document.getElementById('wishTextarea');
+        const charCount = document.getElementById('charCount');
+        const saveWishBtn = document.getElementById('saveWishBtn');
+
+        const viewWishModal = document.getElementById('viewWishModal');
+        const closeViewModal = document.getElementById('closeViewModal');
+        const viewUserName = document.getElementById('viewUserName');
+        const viewWishContent = document.getElementById('viewWishContent');
+
+        const widgetsColumn = document.getElementById('widgetsColumn');
+
+        // Вход по Имени и Фамилии (обязательное поле)
+        function handleLogin() {
+            const val = fullNameInput.value.trim();
+            if (!val) {
+                loginError.textContent = 'Обязательно';
+                fullNameInput.style.borderColor = '#f87171';
+                return;
+            }
+            loginError.textContent = '';
+            currentUser = val;
+            currentUserLabel.textContent = `Вы вошли как: ${currentUser}`;
+            loginScreen.style.display = 'none';
+            mainScreen.style.display = 'flex';
+            renderWidgets();
+        }
+
+        enterBtn.addEventListener('click', handleLogin);
+        fullNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleLogin();
+        });
+        fullNameInput.addEventListener('input', () => {
+            if (fullNameInput.value.trim()) {
+                loginError.textContent = '';
+                fullNameInput.style.borderColor = '#334155';
+            }
+        });
+
+        // Открытие/закрытие меню настроек слева сверху
+        settingsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            settingsMenu.classList.toggle('active');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!settingsMenu.contains(e.target) && e.target !== settingsBtn) {
+                settingsMenu.classList.remove('active');
+            }
+        });
+
+        // Открытие окна "Добавить вишлист"
+        openAddWishBtn.addEventListener('click', () => {
+            settingsMenu.classList.remove('active');
+            const existing = wishlists.find(item => item.name.toLowerCase() === currentUser.toLowerCase());
+            wishTextarea.value = existing ? existing.text : '';
+            charCount.textContent = wishTextarea.value.length;
+            addWishModal.classList.add('active');
+        });
+
+        closeAddModal.addEventListener('click', () => {
+            addWishModal.classList.remove('active');
+        });
+
+        // Счётчик символов (до 1000)
+        wishTextarea.addEventListener('input', () => {
+            charCount.textContent = wishTextarea.value.length;
+        });
+
+        // Сохранение вишлиста и добавление виджета в чёрную таблицу
+        saveWishBtn.addEventListener('click', () => {
+            const text = wishTextarea.value.trim();
+            if (!text) return;
+
+            const index = wishlists.findIndex(item => item.name.toLowerCase() === currentUser.toLowerCase());
+            if (index > -1) {
+                wishlists[index].text = text;
+                wishlists[index].name = currentUser;
+            } else {
+                wishlists.push({
+                    id: Date.now(),
+                    name: currentUser,
+                    text: text
+                });
+            }
+
+            localStorage.setItem('santa_widgets_data', JSON.stringify(wishlists));
+            addWishModal.classList.remove('active');
+            renderWidgets();
+        });
+
+        // Отрисовка виджетов в чёрной таблице
+        function renderWidgets() {
+            widgetsColumn.innerHTML = '';
+
+            if (wishlists.length === 0) {
+                widgetsColumn.innerHTML = '<div class="empty-board">Пока никто не добавил вишлист.<br>Нажми ⚙️ слева сверху, чтобы добавить свой!</div>';
+                return;
+            }
+
+            wishlists.forEach(item => {
+                const widget = document.createElement('div');
+                widget.className = 'user-widget';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'widget-name';
+                nameSpan.textContent = item.name;
+
+                const arrowSpan = document.createElement('span');
+                arrowSpan.className = 'widget-arrow';
+                arrowSpan.textContent = 'Открыть →';
+
+                widget.appendChild(nameSpan);
+                widget.appendChild(arrowSpan);
+
+                // Нажатие на виджет открывает вишлист человека
+                widget.addEventListener('click', () => {
+                    viewUserName.textContent = `🎁 Вишлист: ${item.name}`;
+                    viewWishContent.textContent = item.text;
+                    viewWishModal.classList.add('active');
+                });
+
+                widgetsColumn.appendChild(widget);
+            });
+        }
+
+        // Закрытие окна просмотра вишлиста
+        closeViewModal.addEventListener('click', () => {
+            viewWishModal.classList.remove('active');
+        });
+
+        // Закрытие модальных окон по клику на тёмный фон
+        window.addEventListener('click', (e) => {
+            if (e.target === addWishModal) addWishModal.classList.remove('active');
+            if (e.target === viewWishModal) viewWishModal.classList.remove('active');
+        });
+    </script>
+</body>
+</html>
