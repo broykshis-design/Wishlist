@@ -377,14 +377,6 @@
 
         <div class="black-board">
             <div class="board-header">
-                <h2>🎄 Вишлисты участников</h2>
-                <span id="currentUserLabel"></span>
-            </div>
-            <div class="widgets-column" id="widgetsColumn"></div>
-        </div>
-    </div>
-
-    <!-- 3. Модальное окно добавления вишлиста (до 1000 символов) -->
     <div class="modal-overlay" id="addWishModal">
         <div class="modal-box">
             <div class="modal-top">
@@ -397,7 +389,6 @@
         </div>
     </div>
 
-    <!-- 4. Модальное окно просмотра чужого вишлиста -->
     <div class="modal-overlay" id="viewWishModal">
         <div class="modal-box">
             <div class="modal-top">
@@ -408,10 +399,10 @@
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://gstatic.com";
-        import { getDatabase, ref, set, onValue } from "https://gstatic.com";
+    <script src="https://gstatic.com"></script>
+    <script src="https://gstatic.com"></script>
 
+    <script>
         // Вставь сюда ключи из своего проекта Firebase
         const firebaseConfig = {
             apiKey: "ВАШ_API_KEY",
@@ -423,11 +414,19 @@
             appId: "ВАШ_APP_ID"
         };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
-        const wishlistsRef = ref(db, 'santa_wishlists');
+        let db = null;
+        let wishlistsRef = null;
 
-        // Генерация зимнего снегопада
+        if (typeof firebase !== 'undefined' && firebaseConfig.apiKey !== "ВАШ_API_KEY") {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                wishlistsRef = db.ref('santa_wishlists');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
         const snowContainer = document.getElementById('snowContainer');
         for (let i = 0; i < 45; i++) {
             const flake = document.createElement('div');
@@ -440,11 +439,9 @@
             snowContainer.appendChild(flake);
         }
 
-        // Переменные состояния
         let currentUser = '';
-        let wishlists = [];
+        let wishlists = JSON.parse(localStorage.getItem('santa_widgets_data')) || [];
 
-        // Элементы DOM
         const loginScreen = document.getElementById('loginScreen');
         const mainScreen = document.getElementById('mainScreen');
         const fullNameInput = document.getElementById('fullNameInput');
@@ -469,16 +466,16 @@
 
         const widgetsColumn = document.getElementById('widgetsColumn');
 
-        // Онлайн-синхронизация таблицы для всех пользователей
-        onValue(wishlistsRef, (snapshot) => {
-            const data = snapshot.val();
-            wishlists = data ? Object.values(data).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
-            if (currentUser) {
-                renderWidgets();
-            }
-        });
+        if (wishlistsRef) {
+            wishlistsRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                wishlists = data ? Object.values(data).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
+                if (currentUser) {
+                    renderWidgets();
+                }
+            });
+        }
 
-        // Вход по Имени и Фамилии
         function handleLogin() {
             const val = fullNameInput.value.trim();
             if (!val) {
@@ -505,7 +502,6 @@
             }
         });
 
-        // Меню настроек слева сверху
         settingsBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             settingsMenu.classList.toggle('active');
@@ -517,7 +513,6 @@
             }
         });
 
-        // Открытие окна "Добавить вишлист"
         openAddWishBtn.addEventListener('click', () => {
             settingsMenu.classList.remove('active');
             const existing = wishlists.find(item => item.name.toLowerCase() === currentUser.toLowerCase());
@@ -530,30 +525,41 @@
             addWishModal.classList.remove('active');
         });
 
-        // Счётчик символов (до 1000)
         wishTextarea.addEventListener('input', () => {
             charCount.textContent = wishTextarea.value.length;
         });
 
-        // Сохранение вишлиста в онлайн-базу (сразу появляется у всех)
-        saveWishBtn.addEventListener('click', async () => {
+        saveWishBtn.addEventListener('click', () => {
             const text = wishTextarea.value.trim();
             if (!text) return;
 
             const existing = wishlists.find(item => item.name.toLowerCase() === currentUser.toLowerCase());
-            const safeKey = encodeURIComponent(currentUser.toLowerCase().replace(/[.#$\[\]\/]/g, '_'));
-            const userWishRef = ref(db, `santa_wishlists/${safeKey}`);
 
-            await set(userWishRef, {
-                name: currentUser,
-                text: text,
-                createdAt: existing ? existing.createdAt : Date.now()
-            });
+            if (db) {
+                const safeKey = encodeURIComponent(currentUser.toLowerCase().replace(/[.#$\[\]\/]/g, '_'));
+                db.ref('santa_wishlists/' + safeKey).set({
+                    name: currentUser,
+                    text: text,
+                    createdAt: existing ? existing.createdAt : Date.now()
+                });
+            } else {
+                if (existing) {
+                    existing.text = text;
+                    existing.name = currentUser;
+                } else {
+                    wishlists.push({
+                        name: currentUser,
+                        text: text,
+                        createdAt: Date.now()
+                    });
+                }
+                localStorage.setItem('santa_widgets_data', JSON.stringify(wishlists));
+                renderWidgets();
+            }
 
             addWishModal.classList.remove('active');
         });
 
-        // Отрисовка виджетов в чёрной таблице
         function renderWidgets() {
             widgetsColumn.innerHTML = '';
 
